@@ -118,6 +118,40 @@ app.get("/api/v1/users/:id",async(req:Request,res:Response)=>{
 })
 
 
+// update user
+
+
+app.put("/api/v1/users/:id",async(req:Request,res:Response)=>{
+    try{
+        const {id}= req.params;
+        const {name,email,password,age,is_active}=req.body;
+
+
+        const result = await pool.query(`
+            UPDATE users 
+            SET
+            name =COALESCE($1,name),
+            email=COALESCE($2,email),
+            password=COALESCE($3,password),
+            age=COALESCE($4,age),
+            is_active=COALESCE($5,is_active),
+            updated_at=NOW()
+            WHERE id=$6 RETURNING *`,[name ?? null,email ?? null,password ?? null,age ?? null, is_active ?? null, id])
+        res.status(200).json({
+            success:true,
+            message:"User updated successfully",
+            data:result.rows[0]
+        })
+    }catch(error:any){
+        res.status(500).json({
+            success:false,
+            message:error.message,
+            error:error
+        })
+    }
+})
+
+
 
 
 app.listen(PORT, () => {
