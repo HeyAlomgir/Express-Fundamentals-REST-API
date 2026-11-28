@@ -153,6 +153,31 @@ app.put("/api/v1/users/:id",async(req:Request,res:Response)=>{
 
 
 
+// Delete user
+
+app.delete("/api/v1/users/:id",async(req:Request,res:Response)=>{
+    try{
+        const {id}=req.params;
+        const result = await pool.query(`
+            
+            DELETE FROM users WHERE id=$1 RETURNING *`,[id])
+        res.status(200).json({
+            success:true,
+            message:"User deleted successfully",
+            data:result.rows[0]
+        })
+
+    }catch(error:any){
+        res.status(500).json({
+            success:false,
+            message:error.message,
+            error:error
+        })
+    }
+})
+
+
+
 
 app.listen(PORT, () => {
     console.log(`Server running on the port ${PORT}`)
