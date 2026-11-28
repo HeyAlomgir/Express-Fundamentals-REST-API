@@ -1,5 +1,5 @@
 import express, { type Application, type Request, type Response } from "express";
-import {Pool} from "pg";
+import { Pool } from "pg";
 const app: Application = express();
 const PORT = 5000;
 
@@ -7,7 +7,7 @@ const PORT = 5000;
 
 app.use(express.json());
 app.use(express.text());
-app.use(express.urlencoded({extended: true}));
+app.use(express.urlencoded({ extended: true }));
 
 
 const pool = new Pool({
@@ -15,8 +15,8 @@ const pool = new Pool({
 })
 
 
-const intDB =async()=>{
-    try{
+const intDB = async () => {
+    try {
         await pool.query(`
             CREATE TABLE IF NOT EXISTS users(
             id SERIAL PRIMARY KEY,
@@ -28,7 +28,7 @@ const intDB =async()=>{
             created_at TIMESTAMP DEFAULT NOW(),
             updated_at TIMESTAMP DEFAULT NOW()
             )`)
-    }catch(error){
+    } catch (error) {
         console.log(error)
     }
 }
@@ -44,28 +44,28 @@ app.get("/", (req: Request, res: Response) => {
     })
 })
 
-app.post("/api/v1/users",async (req: Request, res: Response) => {
+app.post("/api/v1/users", async (req: Request, res: Response) => {
     try {
-        
-        const {name,email,password,age} = req.body;
 
-        const result =await pool.query(`
+        const { name, email, password, age } = req.body;
+
+        const result = await pool.query(`
             INSERT INTO users(name,email,password,age) VALUES(
-            $1,$2,$3,$4) RETURNING *`,[name,email,password,age])
-            // console.log(result);
+            $1,$2,$3,$4) RETURNING *`, [name, email, password, age])
+        // console.log(result);
         res.status(201).json({
             success: true,
             message: "User created successfully",
-            data:result.rows[0]
+            data: result.rows[0]
 
 
 
         })
-    } catch (error:any) {
+    } catch (error: any) {
         res.status(500).json({
-            success:false,
-            message:error.message,
-            error:error
+            success: false,
+            message: error.message,
+            error: error
         })
     }
 })
@@ -73,20 +73,20 @@ app.post("/api/v1/users",async (req: Request, res: Response) => {
 
 // ALL data get from database
 
-app.get("/api/v1/users",async(req: Request, res: Response) => {
-    try{
+app.get("/api/v1/users", async (req: Request, res: Response) => {
+    try {
         const result = await pool.query(`
             SELECT * FROM users`);
-            res.status(200).json({
-                success:true,
-                message:"All users data get successfully",
-                data:result.rows
-            })
-    }catch(error:any){
+        res.status(200).json({
+            success: true,
+            message: "All users data get successfully",
+            data: result.rows
+        })
+    } catch (error: any) {
         res.status(500).json({
-            success:false,
-            message:error.message,
-            error:error
+            success: false,
+            message: error.message,
+            error: error
         })
     }
 })
@@ -94,25 +94,31 @@ app.get("/api/v1/users",async(req: Request, res: Response) => {
 
 // single data get from database
 
-app.get("/api/v1/users/:id",async(req:Request,res:Response)=>{
+app.get("/api/v1/users/:id", async (req: Request, res: Response) => {
     try {
-        const {id}= req.params;
+        const { id } = req.params;
 
-        const result =await pool.query(
+        const result = await pool.query(
             `
-            SElECT * FROM users WHERE id=$1`,[id]
+            SElECT * FROM users WHERE id=$1`, [id]
         )
+        if (result.rowCount === 0) {
+            res.status(404).json({
+                success: false,
+                message: "User not found",
+            })
+        }
         res.status(200).json({
-            success:true,
-            message:"User data get successfully",
-            data:result.rows[0]
+            success: true,
+            message: "User data get successfully",
+            data: result.rows[0]
         })
 
-    } catch (error:any) {
+    } catch (error: any) {
         res.status(500).json({
-            success:false,
-            message:error.message,
-            error:error
+            success: false,
+            message: error.message,
+            error: error
         })
     }
 })
@@ -121,10 +127,10 @@ app.get("/api/v1/users/:id",async(req:Request,res:Response)=>{
 // update user
 
 
-app.put("/api/v1/users/:id",async(req:Request,res:Response)=>{
-    try{
-        const {id}= req.params;
-        const {name,email,password,age,is_active}=req.body;
+app.put("/api/v1/users/:id", async (req: Request, res: Response) => {
+    try {
+        const { id } = req.params;
+        const { name, email, password, age, is_active } = req.body;
 
 
         const result = await pool.query(`
@@ -136,17 +142,24 @@ app.put("/api/v1/users/:id",async(req:Request,res:Response)=>{
             age=COALESCE($4,age),
             is_active=COALESCE($5,is_active),
             updated_at=NOW()
-            WHERE id=$6 RETURNING *`,[name ?? null,email ?? null,password ?? null,age ?? null, is_active ?? null, id])
+            WHERE id=$6 RETURNING *`, [name ?? null, email ?? null, password ?? null, age ?? null, is_active ?? null, id])
+
+        if (result.rowCount === 0) {
+            res.status(404).json({
+                success: false,
+                message: "User not found",
+            })
+        }
         res.status(200).json({
-            success:true,
-            message:"User updated successfully",
-            data:result.rows[0]
+            success: true,
+            message: "User updated successfully",
+            data: result.rows[0]
         })
-    }catch(error:any){
+    } catch (error: any) {
         res.status(500).json({
-            success:false,
-            message:error.message,
-            error:error
+            success: false,
+            message: error.message,
+            error: error
         })
     }
 })
@@ -155,23 +168,33 @@ app.put("/api/v1/users/:id",async(req:Request,res:Response)=>{
 
 // Delete user
 
-app.delete("/api/v1/users/:id",async(req:Request,res:Response)=>{
-    try{
-        const {id}=req.params;
+app.delete("/api/v1/users/:id", async (req: Request, res: Response) => {
+    try {
+        const { id } = req.params;
         const result = await pool.query(`
+
             
-            DELETE FROM users WHERE id=$1 RETURNING *`,[id])
+            DELETE FROM users WHERE id=$1 RETURNING *`, [id])
+
+        if (result.rowCount === 0) {
+            res.status(404).json({
+                success: false,
+                message: "User not found",
+            })
+        }
+
         res.status(200).json({
-            success:true,
-            message:"User deleted successfully",
-            data:result.rows[0]
+            success: true,
+            message: "User deleted successfully",
+            data: result.rows[0]
         })
 
-    }catch(error:any){
+
+    } catch (error: any) {
         res.status(500).json({
-            success:false,
-            message:error.message,
-            error:error
+            success: false,
+            message: error.message,
+            error: error
         })
     }
 })
