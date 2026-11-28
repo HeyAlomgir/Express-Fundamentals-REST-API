@@ -1,5 +1,6 @@
 import express, { type Application, type Request, type Response } from "express";
 import { Pool } from "pg";
+import config from "./config/index.js";
 const app: Application = express();
 const PORT = 5000;
 
@@ -11,7 +12,7 @@ app.use(express.urlencoded({ extended: true }));
 
 
 const pool = new Pool({
-    connectionString: "postgresql://neondb_owner:npg_oKrze4jum8QM@ep-dawn-wind-bi4z6dqa.c-5.ap-southeast-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require"
+    connectionString: config.databaseUrl,
 })
 
 
@@ -43,6 +44,9 @@ app.get("/", (req: Request, res: Response) => {
         Author: "Alomgir Hossain",
     })
 })
+
+
+// Add User to database
 
 app.post("/api/v1/users", async (req: Request, res: Response) => {
     try {
@@ -202,8 +206,8 @@ app.delete("/api/v1/users/:id", async (req: Request, res: Response) => {
 
 
 
-app.listen(PORT, () => {
-    console.log(`Server running on the port ${PORT}`)
+app.listen(config.port, () => {
+    console.log(`Server running on the port ${config.port}`)
 })
 
 
